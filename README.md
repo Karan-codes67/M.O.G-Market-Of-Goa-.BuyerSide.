@@ -1,7 +1,7 @@
 # Market of Goa – Buyer App
 
 React Native (Expo + TypeScript) app for browsing food from local sellers in Goa.
-It's the buyer-side companion to the [Market of Goa Seller app](LINK-TO-YOUR-JAVA-REPO),
+It's the buyer-side companion to the [Market of Goa Seller app]([LINK-TO-YOUR-JAVA-REPO](https://github.com/Karan-codes67/M.O.G-Market-Of-Goa-.SellerSide.)),
 and both apps share one Firebase backend (Authentication + Cloud Firestore).
 
 ## Features
