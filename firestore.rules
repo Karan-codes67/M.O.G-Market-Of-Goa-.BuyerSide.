@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signed() { return request.auth != null; }
+  function me() { return request.auth.uid; }
+  match /users/{uid} {
+    allow read, write: if signed() && uid == me();
+  }
+  match /products/{id} {
+    allow read: if signed();
+    allow create: if signed() && request.resource.data.userId == me();
+    allow update: if signed() && resource.data.userId == me() && request.resource.data.userId == me();
+    allow delete: if signed() && resource.data.userId == me();
+  }
+  match /orders/{id} {
+    function valid(d) {
+      let p = get(/databases/$(database)/documents/products/$(d.productId)).data;
+      return d.keys().hasOnly(['buyerId','sellerId','productId','itemName','quantity','totalPrice','orderTime','name','phone','address','status','payment'])
+        && d.buyerId == me() && d.sellerId == p.userId && d.sellerId != me()
+        && p.available == true && d.itemName == p.name && p.price > 0
+        && d.quantity is int && d.quantity >= 1 && d.quantity <= 20
+        && d.totalPrice == p.price * d.quantity && d.orderTime == request.time
+        && d.status == 'Pending' && d.payment == 'COD'
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 70
+        && d.address is string && d.address.size() >= 10 && d.address.size() <= 250
+        && d.phone.matches('[6-9][0-9]{9}');
+    }
+    allow read: if signed() && (resource.data.buyerId == me() || resource.data.sellerId == me());
+    allow create: if signed() && valid(request.resource.data);
+    allow update: if signed() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+      && ((resource.data.buyerId == me() && resource.data.status == 'Pending' && request.resource.data.status == 'Cancelled')
+      || (resource.data.sellerId == me() && request.resource.data.status in {
+        'Pending':['Accepted','Declined'], 'Accepted':['Preparing'], 'Preparing':['Out for delivery'], 'Out for delivery':['Delivered']
+      }.get(resource.data.status, [])));
+  }
+ }
+}
